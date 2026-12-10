@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spacial Hub | Game Library</title>
+<style>
+:root{color-scheme:dark;--purple:#a000ff;--light:#c084fc;--panel:rgba(26,5,46,.76);--muted:#d5bce8}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;font-family:"Segoe UI",system-ui,sans-serif;color:white;background:radial-gradient(ellipse at 50% 0%,#550099 0%,transparent 57%),linear-gradient(145deg,#160024,#25003f 58%,#490080);background-attachment:fixed}
+main{width:min(1050px,92%);margin:0 auto;flex:1;padding:55px 0 40px}
+header{text-align:center;margin-bottom:32px}
+.eyebrow{font-size:11px;font-weight:800;letter-spacing:3px;color:#e9ceff;text-transform:uppercase}
+h1{font-size:clamp(40px,8vw,76px);letter-spacing:-.065em;line-height:1;margin:12px 0;text-shadow:0 0 24px #c084fc80,0 0 52px #a000ff80}
+header p{color:var(--muted);margin:12px 0;font-size:15px}
+.panel{padding:clamp(16px,4vw,30px);background:var(--panel);border:1px solid #c084fc50;border-radius:18px;box-shadow:0 12px 55px #10001a60;backdrop-filter:blur(14px)}
+.search{display:flex;align-items:center;gap:12px;background:#160024a8;border:1px solid #c084fc80;border-radius:10px;padding:0 16px;transition:.2s}
+.search:focus-within{border-color:#e9ceff;box-shadow:0 0 20px #a000ff60}
+.search svg{flex-shrink:0;color:#c084fc}
+#search{font:inherit;width:100%;min-width:0;padding:15px 0;background:transparent;border:0;outline:none;color:white}
+#search::placeholder{color:#c5a6db}
+#clear{border:0;background:transparent;color:#e9ceff;cursor:pointer;font-size:22px;padding:4px;line-height:1}
+#clear[hidden]{display:none}
+.section{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:25px 0 15px}
+.section h2{margin:0;font-size:16px;letter-spacing:1px;text-transform:uppercase;color:#e9ceff}
+#count{font-size:13px;color:var(--muted)}
+#games{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
+.game{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;min-height:62px;border:1px solid #c084fc9c;background:linear-gradient(130deg,#9333ea,#6b21a8);border-radius:10px;padding:14px 16px;font:600 15px "Segoe UI",system-ui,sans-serif;color:white;cursor:pointer;transition:transform .16s,box-shadow .16s,border-color .16s;overflow-wrap:anywhere}
+.game:hover,.game:focus-visible{transform:translateY(-2px);box-shadow:0 0 24px #a000ff90;border-color:white;outline:none}
+.game:active{transform:translateY(0)}
+.game svg{flex-shrink:0;opacity:.8}
+#status{margin:0;padding:32px 14px;text-align:center;color:var(--muted);line-height:1.6;overflow-wrap:anywhere}
+#status[hidden]{display:none}
+#retry{display:block;margin:0 auto 12px;padding:10px 22px;border:1px solid var(--light);border-radius:10px;color:white;background:#6b21a8;font:600 14px "Segoe UI",system-ui,sans-serif;cursor:pointer}
+#retry[hidden]{display:none}
+footer{text-align:center;font-size:12px;color:#d5bce8b5;padding:20px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="eyebrow">Spacial Hub / Library</div>
+<h1>Spacial Hub</h1>
+<p>Find your next game.</p>
+</header>
+<section class="panel" aria-label="Game library">
+<div class="search">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5" stroke-linecap="round"/></svg>
+<input type="search" id="search" placeholder="Search games..." aria-label="Search games" autocomplete="off">
+<button id="clear" type="button" aria-label="Clear search" hidden>×</button>
+</div>
+<div class="section"><h2>All games</h2><span id="count" aria-live="polite">Loading...</span></div>
+<div id="games"></div>
+<p id="status" role="status">Loading games from GitHub...</p>
+<button id="retry" type="button" hidden>Retry</button>
+</section>
+</main>
+<footer>© 2026 LumenDev · Spacial Hub 2.0</footer>
+<script>
+const search = document.getElementById('search');
+const clear = document.getElementById('clear');
+const games = document.getElementById('games');
+const count = document.getElementById('count');
+const status = document.getElementById('status');
+const retry = document.getElementById('retry');
+let files = [];
+let loaded = false;
+const encodePath = parts => parts.map(encodeURIComponent).join('/');
+function getSource() {
+    const url = new URL(location.href);
+    const prefix = '/github-games/files/';
+    let parts;
+    if (url.pathname.startsWith(prefix)) {
+        parts = url.pathname.slice(prefix.length).split('/').filter(Boolean).map(decodeURIComponent);
+    } else if (url.hostname === 'raw.githubusercontent.com') {
+        parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+    } else {
+        throw new Error('Open this page using OpenFolder. Its GitHub repository cannot be detected from this address.');
+    }
+    const owner = parts.shift();
+    const repo = parts.shift();
+    if (parts[0] === 'refs' && parts[1] === 'heads') parts.splice(0, 2);
+    const branch = parts.shift();
+    const currentFile = parts.pop();
+    if (!owner || !repo || !branch || !currentFile) throw new Error('Invalid OpenFolder file path.');
+    return {owner, repo, branch, folder: parts, currentFile};
+}
+function displayName(name) {
+    return name.replace(/\.html?$/i, '').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim() || name;
+}
+function fileUrl(name) {
+    return new URL(encodeURIComponent(name), location.href).href;
+}
+function openPage(file) {
+    const win = window.open('about:blank', '_blank');
+    if (!win) {
+        alert('Please allow pop-ups for this site to open the game.');
+        return;
+    }
+    const doc = win.document;
+    doc.title = file.title;
+    doc.documentElement.style.cssText = 'width:100%;height:100%;margin:0;background:#160024';
+    doc.body.style.cssText = 'width:100%;height:100%;margin:0;overflow:hidden;background:#160024';
+    const frame = doc.createElement('iframe');
+    frame.src = file.url;
+    frame.title = file.title;
+    frame.allow = 'fullscreen; autoplay; gamepad';
+    frame.allowFullscreen = true;
+    frame.style.cssText = 'display:block;width:100%;height:100%;border:0';
+    doc.body.appendChild(frame);
+}
+function render() {
+    const query = search.value.toLowerCase().trim().replace(/[-_]+/g, ' ');
+    clear.hidden = !search.value;
+    if (!loaded) return;
+    const visible = files.filter(file => file.title.toLowerCase().includes(query));
+    games.replaceChildren();
+    count.textContent = query ? `${visible.length} of ${files.length} games` : `${files.length} ${files.length === 1 ? 'game' : 'games'}`;
+    status.hidden = visible.length > 0;
+    status.textContent = files.length ? 'No games match your search.' : 'No other HTML files were found in this folder.';
+    for (const file of visible) {
+        const button = document.createElement('button');
+        button.className = 'game';
+        button.type = 'button';
+        const label = document.createElement('span');
+        label.textContent = file.title;
+        button.appendChild(label);
+        const arrow = document.createElement('span');
+        arrow.textContent = '↗';
+        arrow.setAttribute('aria-hidden', 'true');
+        button.appendChild(arrow);
+        button.addEventListener('click', () => openPage(file));
+        games.appendChild(button);
+    }
+}
+async function loadGames() {
+    loaded = false;
+    retry.hidden = true;
+    games.replaceChildren();
+    status.hidden = false;
+    status.textContent = 'Loading games from GitHub...';
+    count.textContent = 'Loading...';
+    try {
+        const source = getSource();
+        const api = new URL(`https://api.github.com/repos/${encodePath([source.owner, source.repo])}/contents/${encodePath(source.folder)}`);
+        api.searchParams.set('ref', source.branch);
+        const response = await fetch(api, {headers:{Accept:'application/vnd.github+json'}});
+        if (!response.ok) {
+            if (response.status === 403 || response.status === 429) throw new Error('GitHub API access is limited right now. Try again later.');
+            if (response.status === 404) throw new Error('GitHub folder not found. Check the repository, branch and folder, and make sure the repository is public.');
+            throw new Error(`GitHub returned HTTP ${response.status}.`);
+        }
+        const items = await response.json();
+        if (!Array.isArray(items)) throw new Error('GitHub did not return a folder listing.');
+        files = items.filter(item => item.type === 'file' && /\.html?$/i.test(item.name) && item.name !== source.currentFile)
+            .map(item => ({title: displayName(item.name), url: fileUrl(item.name)}))
+            .sort((a,b) => a.title.localeCompare(b.title, undefined, {numeric:true, sensitivity:'base'}));
+        loaded = true;
+        render();
+        if (items.length >= 1000) {
+            status.hidden = false;
+            status.textContent += ' GitHub limits this API to 1,000 entries; some games may be missing.';
+            if (files.length) status.textContent = 'GitHub limits this API to 1,000 entries; some games may be missing.';
+        }
+    } catch (error) {
+        count.textContent = 'Unavailable';
+        status.hidden = false;
+        status.textContent = error.message || 'Unable to load the folder.';
+        retry.hidden = false;
+    }
+}
+search.addEventListener('input', render);
+clear.addEventListener('click', () => {search.value = ''; render(); search.focus();});
+retry.addEventListener('click', loadGames);
+loadGames();
+</script>
+</body>
+</html>
