@@ -1,0 +1,212 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spacial Hub | Link Finder</title>
+<style>
+* {
+    box-sizing: border-box;
+}
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: Arial, sans-serif;
+    color: white;
+    background: radial-gradient(ellipse at top, #310050, #100019 50%, #050008);
+    background-attachment: fixed;
+}
+.stars {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(white 1px, transparent 1px);
+    background-size: 85px 85px;
+    opacity: 0.15;
+    animation: moveStars 60s linear infinite;
+}
+@keyframes moveStars {
+    from { background-position: 0 0; }
+    to { background-position: 170px 170px; }
+}
+.container {
+    position: relative;
+    max-width: 850px;
+    margin: auto;
+    padding: 50px 20px;
+    text-align: center;
+}
+.logo {
+    font-size: 15px;
+    font-weight: bold;
+    letter-spacing: 6px;
+    color: #d8a0ff;
+}
+h1 {
+    font-size: clamp(32px, 7vw, 52px);
+    margin: 12px 0;
+    background: linear-gradient(white, #A000FF);
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 20px #a000ff88);
+}
+.subtitle {
+    color: #c2a8d3;
+    margin-bottom: 35px;
+}
+#search {
+    width: 100%;
+    padding: 18px 22px;
+    border: 1px solid #a000ff;
+    border-radius: 12px;
+    background: #ffffff09;
+    color: white;
+    font-size: 17px;
+    outline: none;
+    box-shadow: 0 0 15px #a000ff33;
+    transition: 0.2s;
+}
+#search:focus {
+    box-shadow: 0 0 25px #a000ff77;
+}
+#search::placeholder {
+    color: #aa8cbb;
+}
+.info {
+    display: flex;
+    justify-content: space-between;
+    color: #b29ac3;
+    font-size: 13px;
+    margin: 25px 0 12px;
+}
+#links {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 15px;
+}
+.link {
+    display: block;
+    padding: 22px;
+    border: 1px solid #7131a0;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #ffffff12, #a000ff15);
+    color: white;
+    text-decoration: none;
+    text-align: left;
+    transition: 0.2s;
+}
+.link:hover {
+    transform: translateY(-4px);
+    border-color: white;
+    background: linear-gradient(135deg, #ffffff25, #a000ff40);
+    box-shadow: 0 0 20px #a000ff77;
+}
+.link-name {
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+.link-url {
+    color: #c8a5e0;
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.arrow {
+    float: right;
+    color: #d69aff;
+}
+#empty {
+    display: none;
+    padding: 40px;
+    color: #b29ac3;
+}
+footer {
+    color: #795b8d;
+    font-size: 12px;
+    margin-top: 50px;
+    letter-spacing: 2px;
+}
+</style>
+</head>
+<body>
+<div class="stars"></div>
+<div class="container">
+    <div class="logo">SPACIAL HUB</div>
+    <h1>Link Finder</h1>
+    <p class="subtitle">Explore beyond the ordinary.</p>
+
+    <input id="search" type="search"
+        placeholder="Search for a link..."
+        autocomplete="off">
+
+    <div class="info">
+        <span>AVAILABLE LINKS</span>
+        <span id="counter"></span>
+    </div>
+
+    <div id="links"></div>
+    <div id="empty">No links found.</div>
+
+    <footer>SPACIAL HUB • LINK FINDER</footer>
+</div>
+<script>
+// ADD YOUR LINKS HERE
+const links = [
+    { name: "Main Link (Blocked on Securely)", url: "https://mathblocksdefender.42web.io" },
+    { name: "Secondary Link", url: "https://spacesciencesheets.web1337.net/?i=1" },
+    { name: "HistoryHelpers", url: "https://historyhelpersstudysheets.42web.io" },
+    { name: "ELAforEVERYONE", url: "https://handwritingpacketsby-elaforeveryone.10001mb.com/?i=1" },
+    { name: "Discord Server", url: "https://discord.gg/8QJR2XQQ2M" },
+    { name: "Link finder (your on it)", url: "https://findmathsheets.42web.io/" }
+];
+
+const search = document.getElementById("search");
+const container = document.getElementById("links");
+const counter = document.getElementById("counter");
+const empty = document.getElementById("empty");
+
+function displayLinks(query = "") {
+    container.replaceChildren();
+    query = query.toLowerCase().trim();
+
+    const filtered = links.filter(link =>
+        link.name.toLowerCase().includes(query) ||
+        link.url.toLowerCase().includes(query)
+    );
+
+    filtered.forEach(link => {
+        const button = document.createElement("a");
+        button.className = "link";
+        button.href = link.url;
+        button.target = "_blank";
+        button.rel = "noopener noreferrer";
+
+        const name = document.createElement("div");
+        name.className = "link-name";
+        name.textContent = link.name;
+
+        const arrow = document.createElement("span");
+        arrow.className = "arrow";
+        arrow.textContent = "↗";
+        name.appendChild(arrow);
+
+        const url = document.createElement("div");
+        url.className = "link-url";
+        url.textContent = link.url;
+
+        button.append(name, url);
+        container.appendChild(button);
+    });
+
+    counter.textContent = `${filtered.length} / ${links.length} links`;
+    empty.style.display = filtered.length === 0 ? "block" : "none";
+}
+
+search.addEventListener("input", () => displayLinks(search.value));
+displayLinks();
+</script>
+</body>
+</html>
